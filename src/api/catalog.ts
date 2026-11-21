@@ -1,4 +1,4 @@
-import { apiGet, assetUrl } from './client'
+import { apiGet, apiPost, assetUrl } from './client'
 import { cachedValues, seed, type QueryDef } from './cache'
 import type { ApiBranch, ApiPage, ApiProduct } from './types'
 import type { Product } from '../data/types'
@@ -52,29 +52,28 @@ export function toProduct(a: ApiProduct): Product {
 }
 
 export interface Option { slug: string; name: string }
-export interface Filters { carBrands: Option[]; categories: Option[] }
+export interface MakeOption extends Option { models: Option[] }
+export interface Filters { carBrands: MakeOption[]; categories: Option[] }
 
-/** Car brands and categories that actually exist in the catalog. */
+/** Car brands (with their models) and categories that actually exist in the catalog. */
 export const filtersQuery: QueryDef<Filters> = {
   key: 'filters',
   ttl: TTL_STATIC,
   fetch: async signal => {
-    const r = await apiGet<{ makes: Option[]; categories: Option[] }>('/catalog/filters', undefined, signal)
+    const r = await apiGet<{
+      makes?: { name: string; slug: string; models?: { name: string; slug: string }[] }[]
+      categories?: { name: string; slug: string }[]
+    }>('/catalog/filters', undefined, signal)
     return {
-      carBrands: r.makes.map(m => ({ name: m.name, slug: m.slug })),
-      categories: r.categories.map(c => ({ name: c.name, slug: c.slug })),
+      carBrands: (r.makes ?? []).map(m => ({
+        name: m.name,
+        slug: m.slug,
+        models: (m.models ?? []).map(mod => ({ name: mod.name, slug: mod.slug })),
+      })),
+      categories: (r.categories ?? []).map(c => ({ name: c.name, slug: c.slug })),
     }
   },
 }
-
-export const modelsQuery = (carBrandNames: string[]): QueryDef<string[]> => ({
-  key: `models:${carBrandNames.join(',')}`,
-  ttl: TTL_STATIC,
-  fetch: async signal => {
-    const r = await apiGet<string[] | { car_models: string[] }>('/catalog/models', { car_brand: carBrandNames.join(',') }, signal)
-    return Array.isArray(r) ? r : r.car_models
-  },
-})
 
 
 export interface ProductQuery {
@@ -127,15 +126,14 @@ export const productsQuery = (p: ProductQuery): QueryDef<ProductResult> => {
     fetch: async signal => {
       const r = await apiGet<ApiPage<ApiProduct>>('/catalog/parts', {
         q: p.q,
-        car_brand: p.carBrands?.join(','),
-        category: p.categories?.join(','),
-        car_model: p.carModel,
-        min_price: p.minPrice,
-        max_price: p.maxPrice,
+        make: p.carBrands?.[0],
+        category: p.categories?.[0],
+        model: p.carModel,
+        minPrice: p.minPrice,
+        maxPrice: p.maxPrice,
         in_stock: p.in_stock ? 'true' : undefined,
         sort: p.sort && SORT[p.sort],
         page,
-        limit: pageSize,
         pageSize,
       }, signal)
 
@@ -183,4 +181,38 @@ export const branchesQuery: QueryDef<ApiBranch[]> = {
   key: 'branches',
   ttl: TTL_STATIC,
   fetch: async signal => (await apiGet<{ data: ApiBranch[] }>('/branches', undefined, signal)).data.filter(b => b.status === 'ACTIVE'),
+}
+
+export interface PartInquiryResponse {
+  part_id: string
+  branch_id: string | null
+  branch_phone_number: string | null
+  whatsapp_number: string
+  message: string
+  whatsapp_url: string
+}
+
+/** Records a part inquiry on the backend and opens the returned WhatsApp URL. */
+export async function openPartInquiry(partId: string, partSlug: string, fallbackUrl: string): Promise<void> {
+  const win = window.open('', '_blank')
+  if (win) win.opener = null
+  try {
+    const res = await apiPost<PartInquiryResponse>(`/catalog/parts/${encodeURIComponent(partId)}/inquiries`, {
+      part_url: `/ehtiyat-hisseleri/${partSlug}`,
+    })
+    if (win) {
+      if (!win.closed) win.location.href = res.whatsapp_url
+    } else {
+      window.location.href = res.whatsapp_url
+    }
+  } catch {
+    if (win) {
+      if (!win.closed) {
+        if (fallbackUrl !== '#') win.location.href = fallbackUrl
+        else win.close()
+      }
+    } else if (fallbackUrl !== '#') {
+      window.location.href = fallbackUrl
+    }
+  }
 }

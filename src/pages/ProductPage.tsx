@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Check, X, CreditCard, MessageCircle, ShieldCheck, Truck } from 'lucide-react'
-import { productQuery, productsQuery, relatedFromCache } from '../api/catalog'
+import { openPartInquiry, productQuery, productsQuery, relatedFromCache } from '../api/catalog'
 import { brandUrl } from '../data/brands'
 import { ErrorBox, Loading } from '../components/Status'
 import { useQuery } from '../hooks/useQuery'
@@ -15,11 +15,12 @@ export default function ProductPage() {
   const { slug = '' } = useParams()
   const { t, tr } = useLang()
   const wa = useWhatsappNumber()
+  const [sending, setSending] = useState(false)
   const prod = useQuery(productQuery(slug))
   const p = prod.data ?? undefined
   // Related items come from products the catalog already loaded; only a direct visit (empty cache) requests them.
   const cachedRelated = useMemo(() => (p ? relatedFromCache(p, 4) : []), [p?.id])
-  const rel = useQuery(p && cachedRelated.length < 4 ? productsQuery({ carBrands: [p.brandName], pageSize: 5 }) : null)
+  const rel = useQuery(p && p.brand && cachedRelated.length < 4 ? productsQuery({ carBrands: [p.brand], pageSize: 5 }) : null)
   if (prod.error) return <section className="section"><div className="container"><ErrorBox onRetry={prod.retry} /></div></section>
   if (prod.data === undefined && prod.loading) return <section className="section"><div className="container"><Loading /></div></section>
   if (!p) return <NotFound />
@@ -42,7 +43,21 @@ export default function ProductPage() {
           </div>
 
           <div className="pdp-price">{p.oldPrice && <s>{p.oldPrice} ₼</s>}{p.price} ₼</div>
-          <a className="btn btn-whatsapp btn-lg" href={waLink(`${t('wa.product')} ${tr(p.name)} (${p.code}) — ${url}`, wa)} target="_blank" rel="noreferrer"><MessageCircle size={20} />{t('order.wa')}</a>
+          <a
+            className="btn btn-whatsapp btn-lg"
+            href={waLink(`${t('wa.product')} ${tr(p.name)} (${p.code}) — ${url}`, wa)}
+            aria-busy={sending}
+            onClick={async (e: MouseEvent<HTMLAnchorElement>) => {
+              e.preventDefault()
+              if (sending) return
+              setSending(true)
+              try {
+                await openPartInquiry(p.id, p.slug, waLink(`${t('wa.product')} ${tr(p.name)} (${p.code}) — ${url}`, wa))
+              } finally {
+                setSending(false)
+              }
+            }}
+          ><MessageCircle size={20} />{t('order.wa')}</a>
           <ul className="perks"><li><ShieldCheck size={18} />{t('b4.d')}</li><li><CreditCard size={18} />{t('b2.d')}</li><li><Truck size={18} />{t('b3.d')}</li></ul>
           {tr(p.description) && <><h3>{t('product.desc')}</h3><p>{tr(p.description)}</p></>}
           {p.compat.length > 0 && <><h3>{t('product.compat')}</h3><ul className="compat">{p.compat.map(c => <li key={c}><Check size={14} />{c}</li>)}</ul></>}

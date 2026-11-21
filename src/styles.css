@@ -93,10 +93,11 @@ h1,h2,h3,h4{line-height:1.2;margin:0}p{margin:0}
 /* page head / catalog */
 .page-head{background:var(--bg);padding:28px 0 26px;border-bottom:1px solid var(--line)}.page-head h1{font-size:34px;font-weight:800;margin-top:10px}.page-head p{color:var(--muted);margin-top:8px}.page-head small{color:var(--muted)}
 .crumbs{font-size:13px;color:var(--muted)}.crumbs a:hover{color:var(--ink);text-decoration:underline}.crumbs span{color:var(--ink)}
-.catalog{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:start}.side{position:sticky;top:90px}
+.catalog{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:start}.side{position:sticky;top:90px}.side .filters{max-height:calc(100vh - 110px);overflow-y:auto}
 .filters{border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:14px;background:#fff}.filters-head{display:flex;justify-content:space-between;align-items:center}
 .link{border:0;background:transparent;color:var(--y2);font-weight:700}fieldset{border:0;padding:0;margin:0;display:grid;gap:6px;min-width:0}legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
-fieldset label,.check{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}input[type=checkbox]{accent-color:var(--y2);width:16px;height:16px}
+.filter-list{display:grid;gap:6px;max-height:220px;overflow-y:auto;padding-right:4px}
+fieldset label,.check{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}input[type=checkbox]{accent-color:var(--y2);width:16px;height:16px;flex:none}
 select,.range input,.tsearch,.form input,.form textarea{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;width:100%}.range{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .toolbar{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.tsearch{display:flex;align-items:center;gap:8px;flex:1;min-width:200px;padding:0 10px}.tsearch input{border:0;outline:0;flex:1;padding:10px 0;background:transparent;min-width:0}
 .sort{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}.sort select{width:auto}.count{color:var(--muted);font-size:14px;margin-bottom:14px}.empty{padding:50px;text-align:center;color:var(--muted);background:var(--bg);border-radius:var(--r)}

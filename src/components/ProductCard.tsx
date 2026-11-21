@@ -1,10 +1,11 @@
-import { memo } from 'react'
+import { memo, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Cog } from 'lucide-react'
 import type { Product } from '../data/types'
 import { useLang } from '../context/Lang'
 import { productTitle, productUrl, waLink } from '../utils'
 import { useWhatsappNumber } from '../hooks/useBranches'
+import { openPartInquiry } from '../api/catalog'
 
 export function ProductImage({ p, big }: { p: Product; big?: boolean }) {
   return (
@@ -18,15 +19,23 @@ export function ProductImage({ p, big }: { p: Product; big?: boolean }) {
 export default memo(function ProductCard({ p }: { p: Product }) {
   const { tr, t } = useLang()
   const wa = useWhatsappNumber()
+  const [sending, setSending] = useState(false)
   const to = `/ehtiyat-hisseleri/${p.slug}`
   const title = productTitle(p, tr(p.name))
+  const fallbackHref = waLink(`${t('wa.product')} ${productUrl(p.slug)}`, wa)
+  const onInquiry = async (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault()
+    if (sending) return
+    setSending(true)
+    try { await openPartInquiry(p.id, p.slug, fallbackHref) } finally { setSending(false) }
+  }
   return (
     <article className="card">
       <Link to={to} className="card-img"><ProductImage p={p} /></Link>
       <div className="card-body">
         <Link to={to} className="card-title" title={tr(p.name)}>{title}</Link>
         <div className="card-price">{p.oldPrice && <s>{p.oldPrice} ₼</s>}{p.price} ₼</div>
-        <a className="btn btn-yellow btn-block" href={waLink(`${t('wa.product')} ${productUrl(p.slug)}`, wa)} target="_blank" rel="noreferrer">{t('get')}</a>
+        <a className="btn btn-yellow btn-block" href={fallbackHref} onClick={onInquiry} aria-busy={sending}>{t('get')}</a>
       </div>
     </article>
   )

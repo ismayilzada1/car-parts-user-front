@@ -16,7 +16,7 @@ function qs(query?: Query) {
   return s ? `?${s}` : ''
 }
 
-export async function apiGet<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {
+async function apiRequest<T>(method: 'GET' | 'POST', path: string, { query, body: payload, signal }: { query?: Query; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   // One controller covers both the caller's abort and our own timeout, so a hung request can't spin forever.
   const ac = new AbortController()
   let timedOut = false
@@ -35,7 +35,14 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
     let res: Response
     let text: string
     try {
-      res = await fetch(`${BASE}${path}${qs(query)}`, { headers: { Accept: 'application/json' }, signal: ac.signal })
+      const headers: Record<string, string> = { Accept: 'application/json' }
+      if (payload !== undefined) headers['Content-Type'] = 'application/json'
+      res = await fetch(`${BASE}${path}${qs(query)}`, {
+        method,
+        headers,
+        body: payload !== undefined ? JSON.stringify(payload) : undefined,
+        signal: ac.signal,
+      })
       text = res.status === 204 ? '' : await res.text()
     } catch (e) { return fail(e) }
 
@@ -51,6 +58,12 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
     signal?.removeEventListener('abort', onAbort)
   }
 }
+
+export const apiGet = <T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> =>
+  apiRequest<T>('GET', path, { query, signal })
+
+export const apiPost = <T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> =>
+  apiRequest<T>('POST', path, { body, signal })
 
 /** Resolves an image path from the API to a usable URL. */
 export function assetUrl(path?: string | null): string | null {

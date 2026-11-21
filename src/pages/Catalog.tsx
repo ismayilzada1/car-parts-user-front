@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Filter, Search, X } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
@@ -7,13 +7,11 @@ import { AskBanner } from '../components/Sections'
 import { ErrorBox, Loading } from '../components/Status'
 import { useLang } from '../context/Lang'
 import { useQuery } from '../hooks/useQuery'
-import { filtersQuery, modelsQuery, productsQuery, type Option, type ProductQuery } from '../api/catalog'
+import { filtersQuery, productsQuery, type Option, type ProductQuery } from '../api/catalog'
 
 const PER_PAGE = 9
 
 interface Props { brand?: string; category?: string; title?: string; intro?: string }
-
-const nameOf = (list: Option[], slug: string) => list.find(o => o.slug === slug)?.name ?? slug
 
 export default function Catalog({ brand, category, title, intro }: Props) {
   const { t } = useLang()
@@ -27,7 +25,8 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   const min = sp.get('min') ?? '', max = sp.get('max') ?? ''
   const sort = sp.get('sort') ?? 'def'
   const stock = sp.get('stock') === '1'
-  const page = Math.max(1, Number(sp.get('page') ?? 1))
+  const rawPage = Number(sp.get('page') ?? 1)
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1
 
   // Functional update: always merges into the *current* URL, even from a delayed (debounced) callback.
   const set = (patch: Record<string, string | null>) => setSp(prev => {
@@ -36,8 +35,10 @@ export default function Catalog({ brand, category, title, intro }: Props) {
     if (!('page' in patch)) n.delete('page')
     return n
   }, { replace: true })
-  const toggle = (key: 'cat' | 'brand', list: string[], v: string) =>
-    set({ [key]: (list.includes(v) ? list.filter(x => x !== v) : [...list, v]).join(',') || null })
+  const toggle = (key: 'cat' | 'brand', list: string[], v: string) => {
+    const next = list.includes(v) ? null : v
+    set(key === 'brand' ? { [key]: next, model: null } : { [key]: next })
+  }
   const clear = () => { setSp({}, { replace: true }); setResetKey(k => k + 1) }
 
   const filters = useQuery(filtersQuery)
@@ -46,29 +47,50 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   // Text/price inputs are debounced inside <DebouncedInput>, so the URL (and therefore this query) only changes
   // once typing pauses; every other control (checkboxes, sort, pager) applies immediately.
   const apiQuery: ProductQuery | null = fd ? {
-    q, carBrands: bs.map(x => nameOf(fd.carBrands, x)), categories: cats.map(x => nameOf(fd.categories, x)),
-    carModel: model || undefined, minPrice: min || undefined, maxPrice: max || undefined, inStock: stock || undefined,
-    sort: sort === 'def' ? undefined : (sort as ProductQuery['sort']), pageSize: PER_PAGE,
+    q, carBrands: bs, categories: cats,
+    carModel: model || undefined, minPrice: min || undefined, maxPrice: max || undefined, in_stock: stock || undefined,
+    sort: sort === 'def' ? undefined : (sort as ProductQuery['sort']), page, pageSize: PER_PAGE,
   } : null
   const list = useQuery(apiQuery && productsQuery(apiQuery), { keepPrevious: true })
-  const models = useQuery(fd && bs.length ? modelsQuery(bs.map(x => nameOf(fd.carBrands, x))) : null, { keepPrevious: true })
+
+  const availableModels: Option[] = fd
+    ? Array.from(
+        new Map(
+          fd.carBrands
+            .filter(b => bs.includes(b.slug))
+            .flatMap(b => b.models)
+            .map(m => [m.slug, m]),
+        ).values(),
+      ).sort((a, b) => a.name.localeCompare(b.name))
+    : []
 
   const slice = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const pages = list.data?.totalPages ?? 1
   const cur = Math.min(page, pages)
   const pageNums = [...new Set([1, 2, cur - 1, cur, cur + 1, pages - 1, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b)
+  const goToPage = (n: number) => {
+    set({ page: n <= 1 ? null : String(n) })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  useEffect(() => {
+    if (list.data && page > pages) set({ page: pages > 1 ? String(pages) : null })
+  }, [list.data, page, pages])
   const hasFilters = !!(q || model || min || max || stock || (!category && cats.length) || (!brand && bs.length))
 
   const panel = (
     <div className="filters">
       <div className="filters-head"><b>{t('filters')}</b>{hasFilters && <button className="link" onClick={clear}>{t('clear')}</button>}</div>
-      {!category && <fieldset><legend>{t('category')}</legend>{(fd?.categories ?? []).map(c => (
-        <label key={c.slug}><input type="checkbox" checked={cats.includes(c.slug)} onChange={() => toggle('cat', cats, c.slug)} />{c.name}</label>))}</fieldset>}
-      {!brand && <fieldset><legend>{t('brand')}</legend>{(fd?.carBrands ?? []).map(b => (
-        <label key={b.slug}><input type="checkbox" checked={bs.includes(b.slug)} onChange={() => toggle('brand', bs, b.slug)} />{b.name}</label>))}</fieldset>}
+      {!category && <fieldset><legend>{t('category')}</legend><div className="filter-list">{(fd?.categories ?? []).map(c => (
+        <label key={c.slug}><input type="checkbox" checked={cats.includes(c.slug)} onChange={() => toggle('cat', cats, c.slug)} />{c.name}</label>))}</div></fieldset>}
+      {!brand && <fieldset><legend>{t('brand')}</legend><div className="filter-list">{(fd?.carBrands ?? []).map(b => (
+        <label key={b.slug}><input type="checkbox" checked={bs.includes(b.slug)} onChange={() => toggle('brand', bs, b.slug)} />{b.name}</label>))}</div></fieldset>}
       <fieldset><legend>{t('model')}</legend>
-        <select value={model} onChange={e => set({ model: e.target.value || null })}><option value="">—</option>{[...new Set([...(models.data ?? []), ...(model ? [model] : [])])].sort().map(m => <option key={m}>{m}</option>)}</select></fieldset>
+        <select value={model} onChange={e => set({ model: e.target.value || null })}>
+          <option value="">—</option>
+          {availableModels.map(m => <option key={m.slug} value={m.slug}>{m.name}</option>)}
+          {model && !availableModels.some(m => m.slug === model) && <option value={model}>{model}</option>}
+        </select></fieldset>
       <fieldset><legend>{t('price')}</legend>
         <div className="range">
           <DebouncedInput key={`min${resetKey}`} type="number" min={0} placeholder={t('from')} value={min} onCommit={v => set({ min: v || null })} />
@@ -100,9 +122,9 @@ export default function Catalog({ brand, category, title, intro }: Props) {
               <p className="count">{slice.length} {t('of')} {total} {t('shown')}</p>
               {slice.length ? <div className="grid g3">{slice.map(p => <ProductCard key={p.slug} p={p} />)}</div> : <p className="empty">{t('none')}</p>}</>}
           {list.data && pages > 1 && <nav className="pager" aria-label="pagination">
-            <button disabled={cur === 1} onClick={() => set({ page: String(cur - 1) })}>{t('prev')}</button>
-            {pageNums.map((n, i) => <span key={n}>{i > 0 && n - pageNums[i - 1] > 1 && <em>…</em>}<button className={n === cur ? 'on' : ''} onClick={() => set({ page: String(n) })}>{n}</button></span>)}
-            <button disabled={cur === pages} onClick={() => set({ page: String(cur + 1) })}>{t('next')}</button>
+            <button disabled={cur === 1} onClick={() => goToPage(cur - 1)}>{t('prev')}</button>
+            {pageNums.map((n, i) => <Fragment key={n}>{i > 0 && n - pageNums[i - 1] > 1 && <em>…</em>}<button className={n === cur ? 'on' : ''} onClick={() => goToPage(n)}>{n}</button></Fragment>)}
+            <button disabled={cur === pages} onClick={() => goToPage(cur + 1)}>{t('next')}</button>
           </nav>}
         </div>
       </div></section>
