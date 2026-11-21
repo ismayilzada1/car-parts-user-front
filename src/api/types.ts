@@ -61,6 +61,8 @@ export interface ApiBranch {
   region: string
   phone_number: string
   whatsapp_number: string
+  latitude?: number | null
+  longitude?: number | null
   status: 'ACTIVE' | 'INACTIVE'
   opening_hours: {
     days: string

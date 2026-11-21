@@ -1,7 +1,7 @@
 import type { Lang } from './types'
 type Dict = Record<string, string>
 const az: Dict = {
-  'nav.parts': 'Ehtiyat hissələri', 'nav.oils': 'Yağlar', 'nav.about': 'Haqqımızda', 'nav.blog': 'Bloqlar', 'nav.faq': 'FAQ', 'nav.contact': 'Əlaqə', 'nav.menu': 'Menyu',
+  'nav.parts': 'Ehtiyat hissələri', 'nav.oils': 'Yağlar', 'nav.about': 'Haqqımızda', 'nav.blog': 'Bloqlar', 'nav.faq': 'FAQ', 'nav.contact': 'Əlaqə', 'nav.menu': 'Menyu', 'nav.title': 'Naviqasiya',
   'call': 'Zəng et', 'chat': 'Çatda yaz', 'search.ph': 'Ad, marka, model və ya kateqoriya axtar…', 'search': 'Axtar',
   'hero.title': 'Avtomobil ehtiyat hissələri mağazası axtarırsan?', 'hero.cta': 'Elxan Avtodan soruş!',
   'brands.title': 'Markalar üzrə ehtiyat hissələri', 'brands.sub': 'Axtardığınız maşın ehtiyat hisselerini bir ünvandan alaraq vaxtınıza qənaət edin.',

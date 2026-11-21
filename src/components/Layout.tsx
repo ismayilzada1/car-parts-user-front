@@ -69,7 +69,10 @@ function Footer() {
         <Branches />
         <div className="footer-bottom">
           <Logo />
-          <div className="footer-links">{nav.map(n => <Link key={n.to} to={n.to}>{t(n.k)}</Link>)}</div>
+          <nav className="footer-nav" aria-label={t('nav.title')}>
+            <span className="footer-nav-title">{t('nav.title')}</span>
+            <div className="footer-links">{nav.map(n => <Link key={n.to} to={n.to}>{t(n.k)}</Link>)}</div>
+          </nav>
         </div>
         <div className="copy"><span>{t('copyright')}</span><a href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
       </div>
