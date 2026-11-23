@@ -8,6 +8,7 @@ import { ErrorBox, Loading } from '../components/Status'
 import { useLang } from '../context/Lang'
 import { useQuery } from '../hooks/useQuery'
 import { filtersQuery, productsQuery, type Option, type ProductQuery } from '../api/catalog'
+import { fold } from '../utils'
 
 const PER_PAGE = 9
 
@@ -17,6 +18,7 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   const { t } = useLang()
   const [sp, setSp] = useSearchParams()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [catSearch, setCatSearch] = useState('')
   const [resetKey, setResetKey] = useState(0) // remounts the text inputs so "clear" also drops un-committed typing
   const q = sp.get('q') ?? ''
   const cats = category ? [category] : (sp.get('cat')?.split(',').filter(Boolean) ?? [])
@@ -39,7 +41,7 @@ export default function Catalog({ brand, category, title, intro }: Props) {
     const next = list.includes(v) ? null : v
     set(key === 'brand' ? { [key]: next, model: null } : { [key]: next })
   }
-  const clear = () => { setSp({}, { replace: true }); setResetKey(k => k + 1) }
+  const clear = () => { setSp({}, { replace: true }); setCatSearch(''); setResetKey(k => k + 1) }
 
   const filters = useQuery(filtersQuery)
   const fd = filters.data
@@ -78,13 +80,67 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   }, [list.data, page, pages])
   const hasFilters = !!(q || model || min || max || stock || (!category && cats.length) || (!brand && bs.length))
 
+  const catQuery = fold(catSearch.trim())
+  const filteredCategories = (fd?.categories ?? []).filter(c => !catQuery || fold(c.name).includes(catQuery))
+
+  const activeCatName = !category && cats[0] ? (fd?.categories.find(c => c.slug === cats[0])?.name ?? cats[0]) : null
+  const activeBrandName = !brand && bs[0] ? (fd?.carBrands.find(b => b.slug === bs[0])?.name ?? bs[0]) : null
+  const activeModelName = model ? (availableModels.find(m => m.slug === model)?.name ?? model) : null
+
   const panel = (
     <div className="filters">
       <div className="filters-head"><b>{t('filters')}</b>{hasFilters && <button className="link" onClick={clear}>{t('clear')}</button>}</div>
-      {!category && <fieldset><legend>{t('category')}</legend><div className="filter-list">{(fd?.categories ?? []).map(c => (
-        <label key={c.slug}><input type="checkbox" checked={cats.includes(c.slug)} onChange={() => toggle('cat', cats, c.slug)} />{c.name}</label>))}</div></fieldset>}
-      {!brand && <fieldset><legend>{t('brand')}</legend><div className="filter-list">{(fd?.carBrands ?? []).map(b => (
-        <label key={b.slug}><input type="checkbox" checked={bs.includes(b.slug)} onChange={() => toggle('brand', bs, b.slug)} />{b.name}</label>))}</div></fieldset>}
+      {!category && (
+        <fieldset>
+          <legend>{t('category')}</legend>
+          <div className="filter-search">
+            <Search size={14} />
+            <input
+              type="text"
+              value={catSearch}
+              onChange={e => setCatSearch(e.target.value)}
+              placeholder={t('category.search')}
+              aria-label={t('category.search')}
+            />
+            {catSearch && (
+              <button type="button" className="filter-search-clear" onClick={() => setCatSearch('')} aria-label={t('clear')}>
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <div className="filter-list">
+            {filteredCategories.length ? (
+              filteredCategories.map(c => {
+                const checked = cats.includes(c.slug)
+                return (
+                  <label key={c.slug} className={checked ? 'on' : ''}>
+                    <input type="checkbox" checked={checked} onChange={() => toggle('cat', cats, c.slug)} />
+                    <span>{c.name}</span>
+                  </label>
+                )
+              })
+            ) : (
+              <span className="filter-empty">—</span>
+            )}
+          </div>
+        </fieldset>
+      )}
+      {!brand && (
+        <fieldset>
+          <legend>{t('brand')}</legend>
+          <div className="filter-list">
+            {(fd?.carBrands ?? []).map(b => {
+              const checked = bs.includes(b.slug)
+              return (
+                <label key={b.slug} className={checked ? 'on' : ''}>
+                  <input type="checkbox" checked={checked} onChange={() => toggle('brand', bs, b.slug)} />
+                  <span>{b.name}</span>
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
       <fieldset><legend>{t('model')}</legend>
         <select value={model} onChange={e => set({ model: e.target.value || null })}>
           <option value="">—</option>
@@ -96,7 +152,7 @@ export default function Catalog({ brand, category, title, intro }: Props) {
           <DebouncedInput key={`min${resetKey}`} type="number" min={0} placeholder={t('from')} value={min} onCommit={v => set({ min: v || null })} />
           <DebouncedInput key={`max${resetKey}`} type="number" min={0} placeholder={t('to')} value={max} onCommit={v => set({ max: v || null })} />
         </div></fieldset>
-      <label className="check"><input type="checkbox" checked={stock} onChange={e => set({ stock: e.target.checked ? '1' : null })} />{t('in.stock.only')}</label>
+      <label className={`check ${stock ? 'on' : ''}`}><input type="checkbox" checked={stock} onChange={e => set({ stock: e.target.checked ? '1' : null })} /><span>{t('in.stock.only')}</span></label>
     </div>
   )
 
@@ -117,6 +173,15 @@ export default function Catalog({ brand, category, title, intro }: Props) {
             <label className="sort">{t('sort')}: <select value={sort} onChange={e => set({ sort: e.target.value === 'def' ? null : e.target.value })}>
               <option value="def">{t('sort.def')}</option><option value="asc">{t('sort.asc')}</option><option value="desc">{t('sort.desc')}</option><option value="name">{t('sort.name')}</option></select></label>
           </div>
+          {hasFilters && (
+            <div className="active-filters">
+              {activeCatName && <button type="button" className="af-chip" onClick={() => set({ cat: null })}>{activeCatName} <X size={13} /></button>}
+              {activeBrandName && <button type="button" className="af-chip" onClick={() => set({ brand: null, model: null })}>{activeBrandName} <X size={13} /></button>}
+              {activeModelName && <button type="button" className="af-chip" onClick={() => set({ model: null })}>{activeModelName} <X size={13} /></button>}
+              {(min || max) && <button type="button" className="af-chip" onClick={() => { set({ min: null, max: null }); setResetKey(k => k + 1) }}>{min || '0'} – {max || '∞'} ₼ <X size={13} /></button>}
+              {stock && <button type="button" className="af-chip" onClick={() => set({ stock: null })}>{t('in.stock.only')} <X size={13} /></button>}
+            </div>
+          )}
           {filters.error || list.error ? <ErrorBox onRetry={filters.error ? filters.retry : list.retry} />
             : !list.data ? <Loading /> : <>
               <p className="count">{slice.length} {t('of')} {total} {t('shown')}</p>
