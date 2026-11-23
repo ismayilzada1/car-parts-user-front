@@ -9,7 +9,7 @@ import { ErrorBox, Loading } from './Status'
 import { BranchMap } from './BranchMap'
 import { faqs } from '../data/content'
 import { useLang } from '../context/Lang'
-import { formatPhone, waLink } from '../utils'
+import { formatPhone, waLink, getOpeningHoursLinesAz } from '../utils'
 import { FaWhatsapp } from 'react-icons/fa'
 import { SiApple, SiWaze, SiGooglemaps } from 'react-icons/si'
 
@@ -94,10 +94,21 @@ export function Branches() {
                   </a>
                 </p>
 
-                <p>
+                <div className="bcard-hours-wrap">
                   <Clock size={16} />
-                  {b.opening_hours?.display}
-                </p>
+                  <div className="bcard-hours">
+                    {getOpeningHoursLinesAz(b.opening_hours).map((row, idx) => (
+                      <div className="bcard-hour-row" key={idx}>
+                        <span className="bcard-hour-days">{row.days}</span>
+                        {row.hours && (
+                          <span className={`bcard-hour-time${row.closed ? ' closed' : ''}`}>
+                            {row.hours}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
                 {hasCoords && (
                   <div className="bcard-actions bcard-nav-links">

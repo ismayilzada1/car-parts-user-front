@@ -85,6 +85,9 @@ h1,h2,h3,h4{line-height:1.2;margin:0}p{margin:0}
 .gallery{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:34px}.g{aspect-ratio:1/1;border-radius:10px;background:linear-gradient(135deg,#3a4150,#1b2029)}.g2,.g4{background:linear-gradient(135deg,#5a4a14,#2a2410)}
 .branches h2{font-size:30px;margin-bottom:20px}.branch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .bcard{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:10px}.bcard.active{border-color:var(--y);box-shadow:0 0 0 2px rgba(255,199,0,.35)}.bcard h3{font-size:17px}.bcard p{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#3b4252}.bcard p svg{flex:none;margin-top:3px;color:var(--y2)}
+.bcard-hours-wrap{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#3b4252}.bcard-hours-wrap svg{flex:none;margin-top:4px;color:var(--y2)}
+.bcard-hours{flex:1;display:grid;gap:4px}.bcard-hour-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 8px;border-radius:6px;background:var(--bg)}
+.bcard-hour-days{font-weight:600;color:var(--ink)}.bcard-hour-time{font-variant-numeric:tabular-nums;font-weight:600;color:#4b5563;white-space:nowrap}.bcard-hour-time.closed{color:#dc2626}
 .contact-card{background:var(--y);border-color:var(--y)}.contact-card p svg{color:#111}.bcard-actions{display:flex;gap:8px;margin-top:auto}
 .bcard-map-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}.bcard-map-btn:hover{background:var(--y);border-color:var(--y)}
 .bcard-nav-links{display:flex;gap:8px;padding-top:4px}

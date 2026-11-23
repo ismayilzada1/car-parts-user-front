@@ -69,7 +69,14 @@ export interface ApiBranch {
     open: string
     close: string
     display: string
-  }
+    schedule?: {
+      day: string
+      dayIdx: number
+      isOpen: boolean
+      open: string
+      close: string
+    }[]
+  } | null
   created_at: string
   updated_at: string
 }

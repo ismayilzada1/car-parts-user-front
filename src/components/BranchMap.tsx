@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { ApiBranch } from '../api/types'
+import { formatOpeningHoursAz } from '../utils'
 
 interface BranchMapProps {
   branches: ApiBranch[]
@@ -104,12 +105,13 @@ export function BranchMap({ branches, selectedBranchId, onSelectBranch }: Branch
       }).addTo(map)
 
       const address = [b.address_line, b.city].filter(Boolean).join(', ')
+      const hoursText = formatOpeningHoursAz(b.opening_hours)
       const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
       marker.bindPopup(
         `<div style="min-width:180px;font-family:Inter,sans-serif;line-height:1.4;">
           <strong style="font-size:14px;color:#111827;">${escapeHtml(b.name)} filialı</strong>
           ${address ? `<div style="font-size:12px;color:#4b5563;margin-top:4px;">${escapeHtml(address)}</div>` : ''}
-          ${b.opening_hours?.display ? `<div style="font-size:11px;color:#6b7280;margin-top:4px;">${escapeHtml(b.opening_hours.display)}</div>` : ''}
+          ${hoursText ? `<div style="font-size:11px;color:#6b7280;margin-top:4px;">${escapeHtml(hoursText)}</div>` : ''}
           <a href="${googleUrl}" target="_blank" rel="noreferrer" style="display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#b45309;text-decoration:underline;">Google Maps &rarr;</a>
         </div>`,
       )
