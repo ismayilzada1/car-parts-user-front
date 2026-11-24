@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Menu, MessageCircle, Phone, X } from 'lucide-react'
+import { MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react'
 import { useLang } from '../context/Lang'
 import { PHONE, EMAIL } from '../data/content'
 import { waLink } from '../utils'
 import { Branches } from './Sections'
 import { useWhatsappNumber } from '../hooks/useBranches'
+import {
+  closeBranchChoiceModal,
+  onBranchChoiceRequest,
+  openPartInquiry,
+  type BranchChoiceRequest,
+} from '../api/catalog'
 
 const nav = [
   { to: '/ehtiyat-hisseleri', k: 'nav.parts' }, { to: '/ehtiyat-hisseleri?cat=yaglar', k: 'nav.oils' }, { to: '/haqqimizda', k: 'nav.about' },
@@ -80,6 +86,65 @@ function Footer() {
   )
 }
 
+function BranchChoiceModal() {
+  const { t, tr } = useLang()
+  const [req, setReq] = useState<BranchChoiceRequest | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => onBranchChoiceRequest(setReq), [])
+
+  if (!req) return null
+  const { product, fallbackUrl } = req
+
+  return (
+    <div className="bmodal-backdrop" onClick={() => closeBranchChoiceModal()}>
+      <div className="bmodal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+        <div className="bmodal-head">
+          <b>{t('branch.pick')}</b>
+          <button type="button" onClick={() => closeBranchChoiceModal()} aria-label="close">
+            <X size={18} />
+          </button>
+        </div>
+        <p className="bmodal-sub">{t('branch.modal.sub')}</p>
+        <div className="bmodal-part">{tr(product.name)}</div>
+        <div className="bmodal-list">
+          {product.stockedBranches.map(b => (
+            <button
+              key={b.id}
+              type="button"
+              className="bmodal-item"
+              disabled={busyId !== null}
+              onClick={async () => {
+                setBusyId(b.id)
+                try {
+                  await openPartInquiry(product.id, product.slug, fallbackUrl, b.id)
+                  closeBranchChoiceModal()
+                } finally {
+                  setBusyId(null)
+                }
+              }}
+            >
+              <div className="bmodal-item-info">
+                <b>{b.name} filialı</b>
+                {(b.address_line || b.city) && (
+                  <span>
+                    <MapPin size={13} />
+                    {[b.address_line, b.city].filter(Boolean).join(', ')}
+                  </span>
+                )}
+              </div>
+              <span className="bmodal-item-cta">
+                <MessageCircle size={16} />
+                WhatsApp
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Layout() {
   const { t } = useLang()
   const { pathname } = useLocation()
@@ -90,6 +155,7 @@ export default function Layout() {
       <Header whatsappNumber={whatsappNumber} />
       <main><Outlet /></main>
       <Footer />
+      <BranchChoiceModal />
       <a className="wa-float" href={waLink(t('wa.ask'), whatsappNumber)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={26} /></a>
     </>
   )

@@ -58,6 +58,7 @@ export function toProduct(a: ApiProduct): Product {
     compat: fitmentLabels.length ? [...new Set(fitmentLabels)] : (model ? [`${brandName} ${model}`.trim()] : []),
 
     in_stock: a.in_stock === true,
+    stockedBranches: a.stocked_branches ?? [],
 
     image: assetUrl(primaryImage?.url),
   }
@@ -210,10 +211,19 @@ export const productQuery = (slug: string): QueryDef<Product | null> => ({
   },
 })
 
+let guestWhatsappCache = ''
+export const getCachedGuestWhatsapp = () => guestWhatsappCache
+
 export const branchesQuery: QueryDef<ApiBranch[]> = {
   key: 'branches',
   ttl: TTL_STATIC,
-  fetch: async signal => (await apiGet<{ data: ApiBranch[] }>('/branches', undefined, signal)).data.filter(b => b.status === 'ACTIVE'),
+  fetch: async signal => {
+    const res = await apiGet<{ data: ApiBranch[]; guest_whatsapp_number?: string | null }>('/branches', undefined, signal)
+    if (res.guest_whatsapp_number) {
+      guestWhatsappCache = res.guest_whatsapp_number.replace(/\D/g, '')
+    }
+    return res.data.filter(b => b.status === 'ACTIVE')
+  },
 }
 
 export interface PartInquiryResponse {
@@ -225,13 +235,43 @@ export interface PartInquiryResponse {
   whatsapp_url: string
 }
 
+export interface BranchChoiceRequest {
+  product: Product
+  fallbackUrl: string
+}
+
+type BranchModalListener = (req: BranchChoiceRequest | null) => void
+const modalListeners = new Set<BranchModalListener>()
+
+export function onBranchChoiceRequest(fn: BranchModalListener): () => void {
+  modalListeners.add(fn)
+  return () => { modalListeners.delete(fn) }
+}
+
+export function closeBranchChoiceModal(): void {
+  modalListeners.forEach(fn => fn(null))
+}
+
+/**
+ * If the part is in stock at 2+ branches, opens the branch selection popup;
+ * otherwise immediately opens WhatsApp for the single stocked branch (or default).
+ */
+export async function handleProductWhatsappClick(p: Product, fallbackUrl: string): Promise<void> {
+  if (p.stockedBranches && p.stockedBranches.length >= 2 && modalListeners.size > 0) {
+    modalListeners.forEach(fn => fn({ product: p, fallbackUrl }))
+    return
+  }
+  await openPartInquiry(p.id, p.slug, fallbackUrl, p.stockedBranches?.[0]?.id)
+}
+
 /** Records a part inquiry on the backend and opens the returned WhatsApp URL. */
-export async function openPartInquiry(partId: string, partSlug: string, fallbackUrl: string): Promise<void> {
+export async function openPartInquiry(partId: string, partSlug: string, fallbackUrl: string, branchId?: string): Promise<void> {
   const win = window.open('', '_blank')
   if (win) win.opener = null
   try {
     const res = await apiPost<PartInquiryResponse>(`/catalog/parts/${encodeURIComponent(partId)}/inquiries`, {
       part_url: `/ehtiyat-hisseleri/${partSlug}`,
+      ...(branchId ? { branch_id: branchId } : {}),
     })
     if (win) {
       if (!win.closed) win.location.href = res.whatsapp_url

@@ -5,7 +5,7 @@ import type { Product } from '../data/types'
 import { useLang } from '../context/Lang'
 import { productTitle, productUrl, waLink } from '../utils'
 import { useWhatsappNumber } from '../hooks/useBranches'
-import { openPartInquiry } from '../api/catalog'
+import { handleProductWhatsappClick } from '../api/catalog'
 
 export function ProductImage({ p, big }: { p: Product; big?: boolean }) {
   const { t } = useLang()
@@ -29,7 +29,7 @@ export default memo(function ProductCard({ p }: { p: Product }) {
     e.preventDefault()
     if (sending) return
     setSending(true)
-    try { await openPartInquiry(p.id, p.slug, fallbackHref) } finally { setSending(false) }
+    try { await handleProductWhatsappClick(p, fallbackHref) } finally { setSending(false) }
   }
   return (
     <article className="card">

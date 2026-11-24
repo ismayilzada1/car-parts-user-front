@@ -10,6 +10,12 @@ altPartNumbers?: string[]
   condition: string
   status: string
   in_stock: boolean
+  stocked_branches?: {
+    id: string
+    name: string
+    city: string | null
+    address_line: string | null
+  }[]
   is_published: boolean
   retail_price: string
   wholesale_price?: string
