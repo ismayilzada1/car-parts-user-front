@@ -4,6 +4,7 @@ const az: Dict = {
   'nav.parts': 'Ehtiyat hissələri', 'nav.oils': 'Yağlar', 'nav.about': 'Haqqımızda', 'nav.blog': 'Bloqlar', 'nav.faq': 'FAQ', 'nav.contact': 'Əlaqə', 'nav.menu': 'Menyu', 'nav.title': 'Naviqasiya',
   'call': 'Zəng et', 'chat': 'Çatda yaz', 'search.ph': 'Ad, marka, model və ya kateqoriya axtar…', 'search': 'Axtar',
   'hero.title': 'Avtomobil ehtiyat hissələri mağazası axtarırsan?', 'hero.cta': 'Elxan Avtodan soruş!',
+  'garage.title': 'Avtomobilinizi seçin — uyğun hissələri dərhal tapın', 'garage.brand': 'Marka seçin', 'garage.model': 'Model seçin', 'garage.year': 'İl seçin', 'garage.find': 'Hissələri tap', 'garage.mycar': 'Avtomobilim', 'garage.select': 'Avtomobil seç', 'garage.fits': 'Sizin avtomobilinizə uyğundur', 'garage.apply': 'Avtomobilim üçün göstər',
   'brands.title': 'Markalar üzrə ehtiyat hissələri', 'brands.sub': 'Axtardığınız maşın ehtiyat hisselerini bir ünvandan alaraq vaxtınıza qənaət edin.',
   'brands.pick': 'Ehtiyat hissəsi üçün markanızı seçin', 'credit': 'Kreditlə', 'delivery': 'Çatdırılma', 'original': 'Orijinal', 'all.products': 'Bütün məhsullara bax',
   'why.title': 'Niyə biz?', 'why.text': 'Elxan Avto Ehtiyat Hissələri Mərkəzi avtomobil sahiblərinə orijinal və firma istehsalı ehtiyat hissələri təklif edir. Nissan, Infiniti, Toyota, Lexus, Mitsubishi, Hyundai, Kia, BMW, Mercedes, Opel, Chevrolet, Land Rover üçün nəğd və ya sərfəli kredit şərtləri ilə sifariş edin, ünvana çatdıraq.',

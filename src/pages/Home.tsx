@@ -1,22 +1,128 @@
-import { Link } from 'react-router-dom'
-import { ShieldCheck, CreditCard, Truck, BadgeCheck, Star } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ShieldCheck, CreditCard, Truck, BadgeCheck, Star, Car, Search, X } from 'lucide-react'
 import { useLang } from '../context/Lang'
 import { BrandGrid, FaqList, AskBanner } from '../components/Sections'
 import ProductCard from '../components/ProductCard'
-import { popularSearches, reviews } from '../data/content'
+import { reviews } from '../data/content'
 import { ErrorBox, Loading } from '../components/Status'
 import { useQuery } from '../hooks/useQuery'
-import { productsQuery } from '../api/catalog'
+import { filtersQuery, productsQuery } from '../api/catalog'
 import { waLink } from '../utils'
 import { useWhatsappNumber } from '../hooks/useBranches'
+import { formatSavedCar, savedCarCatalogUrl, useGarage } from '../hooks/useGarage'
 
 const homeProducts = productsQuery({ limit: 8 })
+
+function GarageBar() {
+  const { t } = useLang()
+  const navigate = useNavigate()
+  const { data: fd } = useQuery(filtersQuery)
+  const { car, setCar } = useGarage()
+
+  const [brandSlug, setBrandSlug] = useState(car?.brand ?? '')
+  const [modelSlug, setModelSlug] = useState(car?.model ?? '')
+  const [year, setYear] = useState(car?.year ?? '')
+
+  useEffect(() => {
+    if (car) {
+      setBrandSlug(car.brand)
+      setModelSlug(car.model ?? '')
+      setYear(car.year ?? '')
+    }
+  }, [car?.brand, car?.model, car?.year])
+
+  const selectedBrand = fd?.carBrands.find(b => b.slug === brandSlug)
+  const models = selectedBrand?.models ?? []
+  const yearOptions: number[] = []
+  if (fd?.years) {
+    for (let y = fd.years.max; y >= fd.years.min; y--) yearOptions.push(y)
+  }
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!brandSlug) {
+      navigate('/ehtiyat-hisseleri')
+      return
+    }
+    const selectedModel = models.find(m => m.slug === modelSlug)
+    const nextCar = {
+      brand: brandSlug,
+      brandName: selectedBrand?.name ?? brandSlug,
+      model: selectedModel ? selectedModel.slug : undefined,
+      modelName: selectedModel ? selectedModel.name : undefined,
+      year: year || undefined,
+    }
+    setCar(nextCar)
+    navigate(savedCarCatalogUrl(nextCar))
+  }
+
+  return (
+    <form className="garage-bar" onSubmit={onSubmit}>
+      <div className="garage-bar-head">
+        <div className="garage-bar-title">
+          <Car size={18} />
+          <span>{t('garage.title')}</span>
+        </div>
+        {car && (
+          <div className="garage-pill active">
+            <Link to={savedCarCatalogUrl(car)} className="garage-pill-link">
+              <Car size={14} />
+              <span>{t('garage.mycar')}: {formatSavedCar(car)}</span>
+            </Link>
+            <button
+              type="button"
+              className="garage-pill-clear"
+              onClick={() => { setCar(null); setBrandSlug(''); setModelSlug(''); setYear('') }}
+              aria-label={t('clear')}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="garage-bar-grid">
+        <select
+          value={brandSlug}
+          onChange={e => { setBrandSlug(e.target.value); setModelSlug('') }}
+          aria-label={t('garage.brand')}
+        >
+          <option value="">{t('garage.brand')}</option>
+          {(fd?.carBrands ?? []).map(b => <option key={b.slug} value={b.slug}>{b.name}</option>)}
+        </select>
+
+        <select
+          value={modelSlug}
+          onChange={e => setModelSlug(e.target.value)}
+          disabled={!brandSlug || models.length === 0}
+          aria-label={t('garage.model')}
+        >
+          <option value="">{t('garage.model')}</option>
+          {models.map(m => <option key={m.slug} value={m.slug}>{m.name}</option>)}
+        </select>
+
+        <select
+          value={year}
+          onChange={e => setYear(e.target.value)}
+          aria-label={t('garage.year')}
+        >
+          <option value="">{t('garage.year')}</option>
+          {yearOptions.map(y => <option key={y} value={String(y)}>{y}</option>)}
+        </select>
+
+        <button type="submit" className="btn btn-yellow">
+          <Search size={17} />
+          {t('garage.find')}
+        </button>
+      </div>
+    </form>
+  )
+}
 
 export default function Home() {
   const { t, tr } = useLang()
   const wa = useWhatsappNumber()
   const latest = useQuery(homeProducts)
-  const best = latest.data?.items.slice(0, 4) ?? []
   const searched = latest.data?.items.slice(4, 8) ?? []
   const state = latest.error ? <ErrorBox onRetry={latest.retry} /> : !latest.data ? <Loading /> : null
   const benefits = [{ i: BadgeCheck, k: 'b1' }, { i: CreditCard, k: 'b2' }, { i: Truck, k: 'b3' }, { i: ShieldCheck, k: 'b4' }]
@@ -25,6 +131,7 @@ export default function Home() {
       <section className="hero"><div className="container hero-in">
         <h1>{t('hero.title')}</h1>
         <a className="btn btn-yellow btn-lg" href={waLink(t('wa.ask'), wa)} target="_blank" rel="noreferrer">{t('hero.cta')}</a>
+        <GarageBar />
       </div></section>
 
       <section className="section"><div className="container center">

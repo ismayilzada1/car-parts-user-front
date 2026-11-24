@@ -9,12 +9,14 @@ import { useLang } from '../context/Lang'
 import ProductCard, { ProductImage } from '../components/ProductCard'
 import { productTitle, productUrl, waLink } from '../utils'
 import { useWhatsappNumber } from '../hooks/useBranches'
+import { doesPartFitSavedCar, formatSavedCar, useGarage } from '../hooks/useGarage'
 import NotFound from './NotFound'
 
 export default function ProductPage() {
   const { slug = '' } = useParams()
   const { t, tr } = useLang()
   const wa = useWhatsappNumber()
+  const { car: savedCar } = useGarage()
   const [sending, setSending] = useState(false)
   const prod = useQuery(productQuery(slug))
   const p = prod.data ?? undefined
@@ -41,6 +43,12 @@ export default function ProductPage() {
             {p.in_stock ? <Check size={16} /> : <X size={16} />}
             {p.in_stock ? t('in.stock') : t('out.stock')}
           </div>
+          {doesPartFitSavedCar(p, savedCar) && savedCar && (
+            <div className="stock yes" style={{ marginLeft: 8 }}>
+              <Check size={16} />
+              {t('garage.fits')} ({formatSavedCar(savedCar)})
+            </div>
+          )}
 
           <div className="pdp-price">{p.oldPrice && <s>{p.oldPrice} ₼</s>}{p.price} ₼</div>
           <a

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Filter, Search, X } from 'lucide-react'
+import { Car, Filter, Search, X } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
 import DebouncedInput from '../components/DebouncedInput'
 import { AskBanner } from '../components/Sections'
@@ -9,6 +9,7 @@ import { useLang } from '../context/Lang'
 import { useQuery } from '../hooks/useQuery'
 import { filtersQuery, productsQuery, type Option, type ProductQuery } from '../api/catalog'
 import { fold } from '../utils'
+import { formatSavedCar, useGarage } from '../hooks/useGarage'
 
 const PER_PAGE = 9
 
@@ -47,6 +48,8 @@ export default function Catalog({ brand, category, title, intro }: Props) {
 
   const filters = useQuery(filtersQuery)
   const fd = filters.data
+  const { car: savedCar, setCar: setSavedCar } = useGarage()
+  const isSavedCarApplied = !!savedCar && bs[0] === savedCar.brand && (savedCar.model ? model === savedCar.model : true) && (savedCar.year ? year === savedCar.year : true)
 
   // Text/price inputs are debounced inside <DebouncedInput>, so the URL (and therefore this query) only changes
   // once typing pauses; every other control (checkboxes, sort, pager) applies immediately.
@@ -99,6 +102,33 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   const panel = (
     <div className="filters">
       <div className="filters-head"><b>{t('filters')}</b>{hasFilters && <button className="link" onClick={clear}>{t('clear')}</button>}</div>
+      {!brand && savedCar && (
+        <div className={`garage-card ${isSavedCarApplied ? 'on' : ''}`}>
+          <button
+            type="button"
+            className="garage-card-main"
+            onClick={() =>
+              isSavedCarApplied
+                ? set({ brand: null, model: null, year: null })
+                : set({ brand: savedCar.brand, model: savedCar.model ?? null, year: savedCar.year ?? null })
+            }
+          >
+            <Car size={16} />
+            <div className="garage-card-text">
+              <small>{t('garage.mycar')}</small>
+              <b>{formatSavedCar(savedCar)}</b>
+            </div>
+          </button>
+          <button
+            type="button"
+            className="garage-pill-clear"
+            onClick={() => setSavedCar(null)}
+            aria-label={t('clear')}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
       {!category && (
         <fieldset>
           <legend>{t('category')}</legend>
