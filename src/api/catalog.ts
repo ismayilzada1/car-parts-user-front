@@ -20,10 +20,21 @@ const ID_AT_END = /(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 export const idFromSlug = (slug: string) => slug.match(ID_AT_END)?.[1] ?? null
 
 export function toProduct(a: ApiProduct): Product {
-  const brandName = a.primary_model?.make?.name ?? ''
-  const model = a.primary_model?.name ?? ''
+  const firstFitment = a.fitments?.[0]
+  const brandName = a.primary_model?.make?.name ?? firstFitment?.model?.make?.name ?? ''
+  const model = a.primary_model?.name ?? firstFitment?.model?.name ?? ''
   const categoryName = a.category?.name ?? ''
   const primaryImage = a.images?.find(img => img.is_primary) ?? a.images?.[0]
+
+  const fitmentLabels = (a.fitments ?? [])
+    .map(f => {
+      const mName = [f.model?.make?.name, f.model?.name].filter(Boolean).join(' ')
+      const years = f.year_from && f.year_to
+        ? (f.year_from === f.year_to ? `${f.year_from}` : `${f.year_from}–${f.year_to}`)
+        : ''
+      return [mName, years ? `(${years})` : '', f.engine_notes ?? ''].filter(Boolean).join(' ')
+    })
+    .filter(Boolean)
 
   return {
     id: String(a.id),
@@ -38,12 +49,13 @@ export function toProduct(a: ApiProduct): Product {
     category: slugify(categoryName),
     categoryName,
     partBrand: a.brand ?? undefined,
+    condition: a.condition || undefined,
 
     name: { az: a.name },
     description: { az: a.description ?? '' },
 
     price: Number(a.retail_price),
-    compat: model ? [`${brandName} ${model}`] : [],
+    compat: fitmentLabels.length ? [...new Set(fitmentLabels)] : (model ? [`${brandName} ${model}`.trim()] : []),
 
     in_stock: a.in_stock === true,
 
@@ -53,9 +65,16 @@ export function toProduct(a: ApiProduct): Product {
 
 export interface Option { slug: string; name: string }
 export interface MakeOption extends Option { models: Option[] }
-export interface Filters { carBrands: MakeOption[]; categories: Option[] }
+export interface Filters {
+  carBrands: MakeOption[]
+  categories: Option[]
+  years: { min: number; max: number }
+  conditions: string[]
+}
 
-/** Car brands (with their models) and categories that actually exist in the catalog. */
+const DEFAULT_CONDITIONS = ['NEW', 'OEM_GENUINE', 'AFTERMARKET', 'USED', 'REFURBISHED']
+
+/** Car brands (with their models), categories, year bounds and conditions in the catalog. */
 export const filtersQuery: QueryDef<Filters> = {
   key: 'filters',
   ttl: TTL_STATIC,
@@ -63,7 +82,10 @@ export const filtersQuery: QueryDef<Filters> = {
     const r = await apiGet<{
       makes?: { name: string; slug: string; models?: { name: string; slug: string }[] }[]
       categories?: { name: string; slug: string }[]
+      years?: { min?: number; max?: number }
+      conditions?: string[]
     }>('/catalog/filters', undefined, signal)
+    const currentYear = new Date().getFullYear()
     return {
       carBrands: (r.makes ?? []).map(m => ({
         name: m.name,
@@ -71,6 +93,11 @@ export const filtersQuery: QueryDef<Filters> = {
         models: (m.models ?? []).map(mod => ({ name: mod.name, slug: mod.slug })),
       })),
       categories: (r.categories ?? []).map(c => ({ name: c.name, slug: c.slug })),
+      years: {
+        min: r.years?.min ?? 1990,
+        max: Math.max(r.years?.min ?? 1990, r.years?.max ?? currentYear),
+      },
+      conditions: r.conditions?.length ? r.conditions : DEFAULT_CONDITIONS,
     }
   },
 }
@@ -81,6 +108,8 @@ export interface ProductQuery {
   carBrands?: string[]
   categories?: string[]
   carModel?: string
+  year?: string
+  condition?: string
   minPrice?: string
   maxPrice?: string
   in_stock?: boolean
@@ -114,6 +143,8 @@ export const productsQuery = (p: ProductQuery): QueryDef<ProductResult> => {
       p.carBrands,
       p.categories,
       p.carModel,
+      p.year,
+      p.condition,
       p.minPrice,
       p.maxPrice,
       p.in_stock,
@@ -129,6 +160,8 @@ export const productsQuery = (p: ProductQuery): QueryDef<ProductResult> => {
         make: p.carBrands?.[0],
         category: p.categories?.[0],
         model: p.carModel,
+        year: p.year,
+        condition: p.condition,
         minPrice: p.minPrice,
         maxPrice: p.maxPrice,
         in_stock: p.in_stock ? 'true' : undefined,

@@ -33,7 +33,23 @@ altPartNumbers?: string[]
     } | null
   } | null
 
-  fitments: unknown[]
+  fitments: {
+    id: string
+    model_id: string
+    year_from: number
+    year_to: number
+    engine_notes: string | null
+    model: {
+      id: string
+      name: string
+      slug: string
+      make: {
+        id: string
+        name: string
+        slug: string
+      } | null
+    } | null
+  }[]
 
   images: {
     id: string

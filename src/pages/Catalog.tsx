@@ -24,6 +24,8 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   const cats = category ? [category] : (sp.get('cat')?.split(',').filter(Boolean) ?? [])
   const bs = brand ? [brand] : (sp.get('brand')?.split(',').filter(Boolean) ?? [])
   const model = sp.get('model') ?? ''
+  const year = sp.get('year') ?? ''
+  const cond = sp.get('cond') ?? ''
   const min = sp.get('min') ?? '', max = sp.get('max') ?? ''
   const sort = sp.get('sort') ?? 'def'
   const stock = sp.get('stock') === '1'
@@ -50,7 +52,8 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   // once typing pauses; every other control (checkboxes, sort, pager) applies immediately.
   const apiQuery: ProductQuery | null = fd ? {
     q, carBrands: bs, categories: cats,
-    carModel: model || undefined, minPrice: min || undefined, maxPrice: max || undefined, in_stock: stock || undefined,
+    carModel: model || undefined, year: year || undefined, condition: cond || undefined,
+    minPrice: min || undefined, maxPrice: max || undefined, in_stock: stock || undefined,
     sort: sort === 'def' ? undefined : (sort as ProductQuery['sort']), page, pageSize: PER_PAGE,
   } : null
   const list = useQuery(apiQuery && productsQuery(apiQuery), { keepPrevious: true })
@@ -78,14 +81,20 @@ export default function Catalog({ brand, category, title, intro }: Props) {
   useEffect(() => {
     if (list.data && page > pages) set({ page: pages > 1 ? String(pages) : null })
   }, [list.data, page, pages])
-  const hasFilters = !!(q || model || min || max || stock || (!category && cats.length) || (!brand && bs.length))
+  const hasFilters = !!(q || model || year || cond || min || max || stock || (!category && cats.length) || (!brand && bs.length))
 
   const catQuery = fold(catSearch.trim())
   const filteredCategories = (fd?.categories ?? []).filter(c => !catQuery || fold(c.name).includes(catQuery))
 
+  const yearOptions: number[] = []
+  if (fd?.years) {
+    for (let y = fd.years.max; y >= fd.years.min; y--) yearOptions.push(y)
+  }
+
   const activeCatName = !category && cats[0] ? (fd?.categories.find(c => c.slug === cats[0])?.name ?? cats[0]) : null
   const activeBrandName = !brand && bs[0] ? (fd?.carBrands.find(b => b.slug === bs[0])?.name ?? bs[0]) : null
   const activeModelName = model ? (availableModels.find(m => m.slug === model)?.name ?? model) : null
+  const activeCondName = cond ? t(`cond.${cond}`) : null
 
   const panel = (
     <div className="filters">
@@ -141,11 +150,24 @@ export default function Catalog({ brand, category, title, intro }: Props) {
           </div>
         </fieldset>
       )}
-      <fieldset><legend>{t('model')}</legend>
-        <select value={model} onChange={e => set({ model: e.target.value || null })}>
+      <div className="range">
+        <fieldset style={{ border: 0, padding: 0 }}><legend>{t('model')}</legend>
+          <select value={model} onChange={e => set({ model: e.target.value || null })}>
+            <option value="">—</option>
+            {availableModels.map(m => <option key={m.slug} value={m.slug}>{m.name}</option>)}
+            {model && !availableModels.some(m => m.slug === model) && <option value={model}>{model}</option>}
+          </select></fieldset>
+        <fieldset style={{ border: 0, padding: 0 }}><legend>{t('year')}</legend>
+          <select value={year} onChange={e => set({ year: e.target.value || null })}>
+            <option value="">—</option>
+            {yearOptions.map(y => <option key={y} value={String(y)}>{y}</option>)}
+            {year && !yearOptions.includes(Number(year)) && <option value={year}>{year}</option>}
+          </select></fieldset>
+      </div>
+      <fieldset><legend>{t('condition')}</legend>
+        <select value={cond} onChange={e => set({ cond: e.target.value || null })}>
           <option value="">—</option>
-          {availableModels.map(m => <option key={m.slug} value={m.slug}>{m.name}</option>)}
-          {model && !availableModels.some(m => m.slug === model) && <option value={model}>{model}</option>}
+          {(fd?.conditions ?? []).map(c => <option key={c} value={c}>{t(`cond.${c}`)}</option>)}
         </select></fieldset>
       <fieldset><legend>{t('price')}</legend>
         <div className="range">
@@ -178,6 +200,8 @@ export default function Catalog({ brand, category, title, intro }: Props) {
               {activeCatName && <button type="button" className="af-chip" onClick={() => set({ cat: null })}>{activeCatName} <X size={13} /></button>}
               {activeBrandName && <button type="button" className="af-chip" onClick={() => set({ brand: null, model: null })}>{activeBrandName} <X size={13} /></button>}
               {activeModelName && <button type="button" className="af-chip" onClick={() => set({ model: null })}>{activeModelName} <X size={13} /></button>}
+              {year && <button type="button" className="af-chip" onClick={() => set({ year: null })}>{t('year')}: {year} <X size={13} /></button>}
+              {activeCondName && <button type="button" className="af-chip" onClick={() => set({ cond: null })}>{activeCondName} <X size={13} /></button>}
               {(min || max) && <button type="button" className="af-chip" onClick={() => { set({ min: null, max: null }); setResetKey(k => k + 1) }}>{min || '0'} – {max || '∞'} ₼ <X size={13} /></button>}
               {stock && <button type="button" className="af-chip" onClick={() => set({ stock: null })}>{t('in.stock.only')} <X size={13} /></button>}
             </div>

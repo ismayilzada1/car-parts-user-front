@@ -36,7 +36,7 @@ export default function ProductPage() {
         <div className="pdp-info">
           <h1>{productTitle(p, tr(p.name))}</h1>
           <div className="meta"><span>{t('brand')}: <Link to={brandUrl(p.brand)}>{p.brandName}</Link></span>{p.model && <span>{t('model')}: {p.model}</span>}
-            <span>{t('category')}: {p.categoryName}</span><span>{t('product.code')}: {p.code}</span>{p.oemNumber && <span>{t('product.oem')}: {p.oemNumber}</span>}</div>
+            <span>{t('category')}: {p.categoryName}</span>{p.condition && <span>{t('condition')}: {t(`cond.${p.condition}`)}</span>}<span>{t('product.code')}: {p.code}</span>{p.oemNumber && <span>{t('product.oem')}: {p.oemNumber}</span>}</div>
           <div className={`stock ${p.in_stock ? 'in' : 'out'}`}>
             {p.in_stock ? <Check size={16} /> : <X size={16} />}
             {p.in_stock ? t('in.stock') : t('out.stock')}

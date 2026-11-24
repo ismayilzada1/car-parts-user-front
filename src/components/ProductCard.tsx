@@ -8,8 +8,10 @@ import { useWhatsappNumber } from '../hooks/useBranches'
 import { openPartInquiry } from '../api/catalog'
 
 export function ProductImage({ p, big }: { p: Product; big?: boolean }) {
+  const { t } = useLang()
   return (
     <div className={`pimg ${big ? 'big' : ''}`} data-cat={p.category}>
+      {p.condition && <span className="pbrand">{t(`cond.${p.condition}`)}</span>}
       {p.image ? <img src={p.image} alt={p.name.az} loading={big ? 'eager' : 'lazy'} decoding="async" /> : <Cog size={big ? 110 : 56} strokeWidth={1.2} />}
     </div>
   )
