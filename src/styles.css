@@ -187,3 +187,20 @@ select:focus,.range input:focus,.tsearch:focus-within{outline:0;border-color:var
   .benefits,.blog-grid,.branch-grid{grid-template-columns:1fr}.card-body{padding:10px}.card-title{font-size:14px}.card-price{font-size:17px}.page-head h1{font-size:26px}.pdp-price{font-size:32px}.compat{grid-template-columns:1fr}.header-in{height:62px}.footer-bottom{flex-direction:column;align-items:flex-start}.sort{width:100%}.sort select{flex:1}.ask h2{font-size:24px}.btn-lg{padding:13px 20px}.wa-float{width:50px;height:50px}}
 .state{padding:40px;text-align:center;color:var(--muted)}.state.error p{margin-bottom:12px}.pimg img{width:100%;height:100%;object-fit:cover}.results.busy .grid{opacity:.55;transition:opacity .15s}
 
+
+.card-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 220px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
