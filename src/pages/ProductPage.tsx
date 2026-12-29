@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, X, CreditCard, MessageCircle, ShieldCheck, Truck } from 'lucide-react'
-import { handleProductWhatsappClick, productQuery, productsQuery, relatedFromCache } from '../api/catalog'
+import { Check, X, CreditCard, MessageCircle, ShieldCheck, Truck, Award, Clock } from 'lucide-react'
+import { handleProductWhatsappClick, productQuery, productsQuery, publicConfigQuery, relatedFromCache, type ProductPerk } from '../api/catalog'
 import { brandUrl } from '../data/brands'
 import { ErrorBox, Loading } from '../components/Status'
 import { useQuery } from '../hooks/useQuery'
@@ -19,6 +19,7 @@ export default function ProductPage() {
   const { car: savedCar } = useGarage()
   const [sending, setSending] = useState(false)
   const prod = useQuery(productQuery(slug))
+  const cfg = useQuery(publicConfigQuery)
   const p = prod.data ?? undefined
   // Related items come from products the catalog already loaded; only a direct visit (empty cache) requests them.
   const cachedRelated = useMemo(() => (p ? relatedFromCache(p, 4) : []), [p?.id])
@@ -70,7 +71,32 @@ export default function ProductPage() {
             <MessageCircle size={20} />
             {t('order.wa')}
           </a>
-          <ul className="perks"><li><ShieldCheck size={18} />{t('b4.d')}</li><li><CreditCard size={18} />{t('b2.d')}</li><li><Truck size={18} />{t('b3.d')}</li></ul>
+          {(() => {
+            const fallbackPerks: ProductPerk[] = [
+              { icon: 'shield', text: t('b4.d') },
+              { icon: 'credit', text: t('b2.d') },
+              { icon: 'truck', text: t('b3.d') },
+            ]
+            const perks = cfg.data !== undefined ? cfg.data.product_perks : fallbackPerks
+            if (!perks.length) return null
+            const renderIcon = (icon: string) => {
+              switch (icon) {
+                case 'shield': return <ShieldCheck size={18} />
+                case 'credit': return <CreditCard size={18} />
+                case 'truck': return <Truck size={18} />
+                case 'award': return <Award size={18} />
+                case 'clock': return <Clock size={18} />
+                default: return <Check size={18} />
+              }
+            }
+            return (
+              <ul className="perks">
+                {perks.map((perk, idx) => (
+                  <li key={`${perk.icon}-${idx}`}>{renderIcon(perk.icon)}{perk.text}</li>
+                ))}
+              </ul>
+            )
+          })()}
           {tr(p.description) && <><h3>{t('product.desc')}</h3><p>{tr(p.description)}</p></>}
           {p.compat.length > 0 && <><h3>{t('product.compat')}</h3><ul className="compat">{p.compat.map(c => <li key={c}><Check size={14} />{c}</li>)}</ul></>}
         </div>

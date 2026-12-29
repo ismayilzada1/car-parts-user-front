@@ -226,6 +226,30 @@ export const branchesQuery: QueryDef<ApiBranch[]> = {
   },
 }
 
+export interface ProductPerk {
+  icon: 'shield' | 'credit' | 'truck' | 'check' | 'award' | 'clock' | string
+  text: string
+}
+
+export interface PublicConfig {
+  default_currency: string
+  currency_symbol: string
+  product_perks: ProductPerk[]
+}
+
+export const publicConfigQuery: QueryDef<PublicConfig> = {
+  key: 'public-config',
+  ttl: 2 * MIN,
+  fetch: async signal => {
+    const res = await apiGet<Partial<PublicConfig>>('/config', undefined, signal)
+    return {
+      default_currency: res.default_currency || 'AZN',
+      currency_symbol: res.currency_symbol || '₼',
+      product_perks: Array.isArray(res.product_perks) ? res.product_perks : [],
+    }
+  },
+}
+
 export interface PartInquiryResponse {
   part_id: string
   branch_id: string | null

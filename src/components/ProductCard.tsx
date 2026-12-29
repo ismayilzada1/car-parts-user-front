@@ -36,6 +36,12 @@ export default memo(function ProductCard({ p }: { p: Product }) {
       <Link to={to} className="card-img"><ProductImage p={p} /></Link>
       <div className="card-body">
         <Link to={to} className="card-title" title={tr(p.name)}>{title}</Link>
+        {p.compat.length > 0 && (
+          <div className="card-compat" title={p.compat.join(', ')}>
+            {p.compat[0]}
+            {p.compat.length > 1 ? ` +${p.compat.length - 1}` : ''}
+          </div>
+        )}
         <div className="card-price">{p.oldPrice && <s>{p.oldPrice} ₼</s>}{p.price} ₼</div>
         <a className="btn btn-yellow btn-block" href={fallbackHref} onClick={onInquiry} aria-busy={sending}>{t('get')}</a>
       </div>
