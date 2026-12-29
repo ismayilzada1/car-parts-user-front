@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../context/Lang'
-import { FaqList, AskBanner, Branches } from '../components/Sections'
+import { FaqList, AskBanner } from '../components/Sections'
 import { waLink } from '../utils'
 import { useWhatsappNumber } from '../hooks/useBranches'
 
@@ -28,7 +28,6 @@ export function Contact() {
           <input placeholder={t('form.name')} value={name} onChange={e => setName(e.target.value)} />
           <textarea rows={5} placeholder={t('form.msg')} value={msg} onChange={e => setMsg(e.target.value)} />
           <a className="btn btn-whatsapp btn-lg" href={waLink(`${t('wa.ask')}${name ? `\n${name}` : ''}${msg ? `\n${msg}` : ''}`, wa)} target="_blank" rel="noreferrer">{t('form.send')}</a>
-        </div></div></section>
-      <section className="section alt"><div className="container"><Branches /></div></section></>
+        </div></div></section></>
   )
 }
